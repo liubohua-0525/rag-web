@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Argus RAG Core — 知识库问答测试</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --card: #1a1d27;
+    --border: #2a2d38;
+    --text: #e1e4eb;
+    --muted: #8b8fa3;
+    --accent: #4ea1f0;
+    --green: #2ecc71;
+    --red: #e74c3c;
+    --orange: #f39c12;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  .app { max-width: 1400px; margin: 0 auto; padding: 24px; }
+  header { text-align: center; padding: 32px 0; }
+  header h1 { font-size: 2rem; font-weight: 800; letter-spacing: -0.5px; }
+  header p { color: var(--muted); margin-top: 6px; font-size: 0.9rem; }
+  .tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--border); margin-bottom: 24px; }
+  .tab { padding: 12px 24px; border: none; background: transparent; color: var(--muted); font-size: 0.9rem; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: .2s; }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab:hover { color: var(--text); }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+  .card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 12px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  input, textarea, select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.85rem; font-family: inherit; resize: vertical; }
+  input:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(78,161,240,0.1); }
+  button { padding: 10px 18px; border: none; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: .2s; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { filter: brightness(1.1); }
+  .btn-secondary { background: var(--border); color: var(--text); }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-sm { padding: 5px 10px; font-size: 0.75rem; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 0.7rem; font-weight: 700; }
+  .badge-ready { background: rgba(46,204,113,0.15); color: var(--green); }
+  .badge-processing { background: rgba(243,156,18,0.15); color: var(--orange); }
+  .badge-failed { background: rgba(231,76,60,0.15); color: var(--red); }
+  .msg { padding: 12px 16px; border-radius: 8px; margin: 8px 0; font-size: 0.88rem; line-height: 1.5; }
+  .msg-user { background: var(--border); align-self: flex-end; }
+  .msg-assistant { background: rgba(78,161,240,0.1); }
+  .msg-system { background: rgba(231,76,60,0.1); color: var(--red); }
+  .chat-box { max-height: 500px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+  .citation { font-size: 0.78rem; padding: 6px 10px; margin: 3px 0; background: rgba(255,255,255,0.03); border-radius: 4px; }
+  .citation .score { color: var(--accent); font-weight: 600; }
+  .flex { display: flex; gap: 8px; align-items: center; }
+  .flex-between { display: flex; justify-content: space-between; align-items: center; }
+  .file-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--bg); border-radius: 6px; margin: 6px 0; }
+  .loading { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.6s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .hidden { display: none; }
+  .mb8 { margin-bottom: 8px; }
+  .mt8 { margin-top: 8px; }
+  small { color: var(--muted); font-size: 0.78rem; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>🧠 Argus RAG Core</h1>
+    <p>零认证知识库问答系统 · 上传文档 → 智能问答 · 默认群组 ID: 1</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="documents">📄 文档管理</button>
+    <button class="tab" data-tab="qa">🔍 知识问答</button>
+  </div>
+
+  <!-- Documents Tab -->
+  <div id="tab-documents">
+    <div class="grid">
+      <div class="card">
+        <h3>📤 上传文档</h3>
+        <input type="file" id="fileInput" class="mb8" accept=".txt,.md,.pdf,.docx">
+        <div class="flex mb8">
+          <button class="btn-primary" onclick="uploadDocument()">直接上传</button>
+          <span id="uploadStatus" style="font-size:0.82rem;color:var(--muted)"></span>
+        </div>
+        <small>支持 txt / md / pdf / docx，最大 10MB。上传后自动 ETL 处理（解析→分块→向量化→索引）。</small>
+      </div>
+      <div class="card">
+        <h3>📋 文档列表</h3>
+        <div id="docList">点击"刷新"加载文档...</div>
+        <button class="btn-secondary mt8" onclick="loadDocuments()">🔄 刷新列表</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QA Tab -->
+  <div id="tab-qa" class="hidden">
+    <div class="grid">
+      <div class="card">
+        <h3>💬 提问</h3>
+        <textarea id="qaQuestion" rows="3" placeholder="输入你的问题，系统会在知识库中检索相关文档后生成回答..."></textarea>
+        <div class="flex-between mt8">
+          <button class="btn-primary" id="btnAsk" onclick="askQuestion()">🚀 发送</button>
+          <button class="btn-secondary btn-sm" onclick="stopAsk()">⏹ 停止</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>📝 回答</h3>
+        <div id="qaAnswer" style="min-height:100px;color:var(--muted)">等待提问...</div>
+        <div id="qaCitations"></div>
+        <small id="qaMeta" class="hidden"></small>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const API = '';
+const DEFAULT_GROUP = 6;
+let qaAbort = null;
+
+// ── Tab switching ──
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    document.querySelectorAll('[id^="tab-"]').forEach(x => x.classList.add('hidden'));
+    document.getElementById('tab-'+t.dataset.tab).classList.remove('hidden');
+    if (t.dataset.tab === 'documents') loadDocuments();
+  });
+});
+
+// ── Documents ──
+async function uploadDocument() {
+  const file = document.getElementById('fileInput').files[0];
+  if (!file) return alert('请选择文件');
+  const status = document.getElementById('uploadStatus');
+  status.textContent = '上传中...';
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('groupId', DEFAULT_GROUP);
+  try {
+    const r = await fetch(API+'/api/documents/upload', { method:'POST', body:fd });
+    const j = await r.json();
+    if (j.success) { status.textContent = '✅ 上传成功！ID='+j.data+'，正在 ETL 处理...'; loadDocuments(); }
+    else status.textContent = '❌ '+j.message;
+  } catch(e) { status.textContent = '❌ '+e.message; }
+}
+
+async function loadDocuments() {
+  const el = document.getElementById('docList');
+  try {
+    const r = await fetch(API+'/api/documents?groupId='+DEFAULT_GROUP);
+    const j = await r.json();
+    const docs = j.data?.items || j.data || [];
+    if (!docs.length) { el.innerHTML = '<p style="color:var(--muted)">暂无文档</p>'; return; }
+    el.innerHTML = docs.map(d => `
+      <div class="file-row">
+        <div>
+          <strong>${d.fileName||'未知'}</strong>
+          <span class="badge badge-${(d.status||'').toLowerCase()} ml8">${d.status}</span>
+          <br><small>${fmtSize(d.fileSize)} · ${d.uploadedAt?.split('T')[0]||''}</small>
+        </div>
+        <div class="flex">
+          ${d.status==='READY' ? `<button class="btn-secondary btn-sm" onclick="previewDoc(${d.documentId})">预览</button>` : ''}
+          ${d.status==='FAILED' ? `<button class="btn-secondary btn-sm" onclick="retryDoc(${d.documentId})">重试</button>` : ''}
+          <button class="btn-danger btn-sm" onclick="deleteDoc(${d.documentId})">删除</button>
+        </div>
+      </div>`).join('');
+  } catch(e) { el.innerHTML = '<p style="color:var(--red)">加载失败: '+e.message+'</p>'; }
+}
+
+async function previewDoc(id) {
+  const r = await fetch(`${API}/api/documents/${id}/preview?groupId=${DEFAULT_GROUP}`);
+  const j = await r.json();
+  const text = j.data?.previewText || j.previewText || '';
+  alert('文档预览 (前500字):\n\n'+text.substring(0,500));
+}
+
+async function deleteDoc(id) {
+  if (!confirm('确认删除文档 #'+id+'?')) return;
+  await fetch(`${API}/api/documents/${id}?groupId=${DEFAULT_GROUP}`, { method:'DELETE' });
+  loadDocuments();
+}
+
+async function retryDoc(id) {
+  await fetch(`${API}/api/documents/${id}/retry-ingestion?groupId=${DEFAULT_GROUP}`, { method:'POST' });
+  loadDocuments();
+}
+
+function fmtSize(b) { return b ? (b>1e6?(b/1e6).toFixed(1)+'MB':(b/1024).toFixed(0)+'KB') : '0B'; }
+
+// ── QA ──
+async function askQuestion() {
+  const q = document.getElementById('qaQuestion').value.trim();
+  if (!q) return;
+  const ans = document.getElementById('qaAnswer');
+  const cit = document.getElementById('qaCitations');
+  const meta = document.getElementById('qaMeta');
+  ans.innerHTML = '<span class="loading"></span> 检索中...';
+  cit.innerHTML = '';
+  meta.classList.add('hidden');
+  document.getElementById('btnAsk').disabled = true;
+
+  try {
+    const r = await fetch(API+'/api/qa/stream-ask', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ groupId: DEFAULT_GROUP, question: q }),
+      signal: (qaAbort = new AbortController()).signal
+    });
+    const reader = r.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '', full = '';
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, {stream:true});
+      let idx = buf.indexOf('\n\n');
+      while (idx >= 0) {
+        const raw = buf.slice(0, idx); buf = buf.slice(idx+2);
+        processSse(raw);
+        idx = buf.indexOf('\n\n');
+      }
+    }
+    function processSse(raw) {
+      const lines = raw.split(/\r?\n/);
+      let ev='', data='';
+      for (const l of lines) {
+        if (l.startsWith('event:')) ev=l.slice(6).trim();
+        if (l.startsWith('data:')) data=l.slice(5).trim();
+      }
+      if (ev==='token') { full+=data; ans.textContent=full; }
+      if (ev==='citations') {
+        try {
+          const cs = JSON.parse(data);
+          if (cs.length) {
+            cit.innerHTML = cs.map(c=>`<div class="citation">📎 <strong>${c.fileName||'未知'}</strong> · 相关度: <span class="score">${(c.score*100).toFixed(0)}%</span><br><small>${(c.snippet||'').substring(0,150)}</small></div>`).join('');
+          }
+        } catch(e) {}
+      }
+      if (ev==='error') { ans.innerHTML='<span class="msg-system">❌ '+data+'</span>'; }
+    }
+    meta.textContent = `已回答 · 来源 ${cit.children.length} 条`;
+    meta.classList.remove('hidden');
+  } catch(e) {
+    if (e.name!=='AbortError') ans.innerHTML = '<span class="msg-system">❌ '+e.message+'</span>';
+  } finally {
+    document.getElementById('btnAsk').disabled = false;
+    qaAbort = null;
+  }
+}
+
+function stopAsk() { if (qaAbort) { qaAbort.abort(); qaAbort=null; } }
+
+// Init
+loadDocuments();
+</script>
+</body>
+</html>
