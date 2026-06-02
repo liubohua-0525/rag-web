@@ -2,8 +2,8 @@
 <configuration>
     <!-- 日志输出目录 -->
     <property name="LOG_PATH" value="./logs"/>
-    <property name="LOG_FILE" value="${LOG_PATH}/argus"/>
-    <property name="LOG_ERROR_FILE" value="${LOG_PATH}/argus-error"/>
+    <property name="LOG_FILE" value="${LOG_PATH}/rag-web"/>
+    <property name="LOG_ERROR_FILE" value="${LOG_PATH}/rag-web-error"/>
 
     <!-- 控制台输出，本地环境带颜色 -->
     <springProfile name="local">
@@ -55,7 +55,7 @@
     </appender>
 
     <!-- 项目包日志级别 -->
-    <logger name="com.argus.rag" level="DEBUG"/>
+    <logger name="com.liubohua0525.rag" level="DEBUG"/>
 
     <!-- 第三方日志级别 -->
     <logger name="com.baomidou.mybatisplus" level="WARN"/>

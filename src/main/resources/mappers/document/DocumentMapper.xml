@@ -2,11 +2,11 @@
 <!DOCTYPE mapper
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.argus.rag.document.mapper.DocumentMapper">
+<mapper namespace="com.liubohua0525.rag.document.mapper.DocumentMapper">
 
     <select id="selectReadableDocuments"
-            parameterType="com.argus.rag.document.model.dto.DocumentQuery"
-            resultType="com.argus.rag.document.model.vo.DocumentListItemVO">
+            parameterType="com.liubohua0525.rag.document.model.dto.DocumentQuery"
+            resultType="com.liubohua0525.rag.document.model.vo.DocumentListItemVO">
         select d.id as documentId,
                d.group_id as groupId,
                d.file_name as fileName,
@@ -54,7 +54,7 @@
         order by d.uploaded_at desc, d.id desc
     </select>
 
-    <select id="selectByIdAndGroupId" resultType="com.argus.rag.document.model.entity.DocumentEntity">
+    <select id="selectByIdAndGroupId" resultType="com.liubohua0525.rag.document.model.entity.DocumentEntity">
         select id,
                group_id as groupId,
                uploader_user_id as uploaderUserId,
@@ -79,7 +79,7 @@
           and deleted = false
     </select>
 
-    <select id="selectByGroupIdAndFileHash" resultType="com.argus.rag.document.model.entity.DocumentEntity">
+    <select id="selectByGroupIdAndFileHash" resultType="com.liubohua0525.rag.document.model.entity.DocumentEntity">
         select id,
                group_id as groupId,
                uploader_user_id as uploaderUserId,

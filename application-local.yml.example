@@ -1,0 +1,68 @@
+# ============================================================
+# RAG-Web 本地开发配置模板
+# 使用方式：复制为 src/main/resources/application-local.yml
+# ============================================================
+
+server:
+  port: 8080
+
+spring:
+  application:
+    name: argus-rag-core
+
+  # ── PostgreSQL + pgvector ──
+  datasource:
+    url: jdbc:postgresql://localhost:5432/argus_rag
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+
+  # ── AI 配置（DashScope 灵积 / 阿里云通义千问）──
+  ai:
+    model:
+      chat: dashscope
+      embedding: openai
+    dashscope:
+      api-key: ${DASHSCOPE_API_KEY}          # 环境变量注入
+      chat:
+        options:
+          model: qwen-plus                     # 对话模型
+    openai:
+      api-key: ${DASHSCOPE_API_KEY}
+      base-url: https://dashscope.aliyuncs.com/compatible-mode
+      embedding:
+        options:
+          dimensions: 512
+          model: text-embedding-v3
+          truncate: true
+
+    # ── pgvector 向量存储 ──
+    vectorstore:
+      pgvector:
+        dimensions: 512
+        index-type: hnsw                       # HNSW 近似最近邻索引
+        distance-type: cosine_distance
+
+# ── MinIO 对象存储 ──
+storage:
+  minio:
+    endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+    access-key: ${MINIO_ACCESS_KEY:minioadmin}
+    secret-key: ${MINIO_SECRET_KEY:minioadmin}
+    bucket: ${MINIO_BUCKET:argus-rag-documents}
+
+# ── Elasticsearch ──
+elasticsearch:
+  host: ${ES_HOST:localhost}
+  port: ${ES_PORT:9200}
+  scheme: ${ES_SCHEME:http}
+  index-name: dd_rag_document_chunks
+
+# ── ETL 分块参数 ──
+ingestion:
+  chunking:
+    target-tokens: 240
+    max-tokens: 320
+    overlap-tokens: 32
+  vector:
+    add-batch-size: 9

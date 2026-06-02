@@ -11,11 +11,11 @@
         <relativePath/>
     </parent>
 
-    <groupId>com.argus</groupId>
-    <artifactId>Argus-rag-core</artifactId>
+    <groupId>com.liubohua0525</groupId>
+    <artifactId>rag-web</artifactId>
     <version>1.0.0</version>
-    <name>Argus-rag-core</name>
-    <description>Argus RAG Core — zero-auth knowledge base Q&amp;A system</description>
+    <name>rag-web</name>
+    <description>RAG-Web — zero-auth knowledge base Q&amp;A system</description>
 
     <properties>
         <java.version>21</java.version>

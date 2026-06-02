@@ -2,10 +2,10 @@
 <!DOCTYPE mapper
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.argus.rag.document.mapper.DocumentUploadChunkMapper">
+<mapper namespace="com.liubohua0525.rag.document.mapper.DocumentUploadChunkMapper">
 
     <resultMap id="documentUploadChunkEntityMap"
-               type="com.argus.rag.document.model.entity.DocumentUploadChunkEntity">
+               type="com.liubohua0525.rag.document.model.entity.DocumentUploadChunkEntity">
         <id property="id" column="id"/>
         <result property="uploadId" column="upload_id"/>
         <result property="chunkIndex" column="chunk_index"/>
@@ -18,7 +18,7 @@
         <result property="updatedAt" column="updated_at"/>
     </resultMap>
 
-    <insert id="upsert" parameterType="com.argus.rag.document.model.entity.DocumentUploadChunkEntity">
+    <insert id="upsert" parameterType="com.liubohua0525.rag.document.model.entity.DocumentUploadChunkEntity">
         insert into document_upload_chunks (
             upload_id,
             chunk_index,

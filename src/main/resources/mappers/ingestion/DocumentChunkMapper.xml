@@ -2,7 +2,7 @@
 <!DOCTYPE mapper
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.argus.rag.ingestion.mapper.DocumentChunkMapper">
+<mapper namespace="com.liubohua0525.rag.ingestion.mapper.DocumentChunkMapper">
 
     <delete id="deleteByDocumentId">
         delete from document_chunks
@@ -40,7 +40,7 @@
     </insert>
 
 
-    <select id="selectByDocumentId" resultType="com.argus.rag.ingestion.model.entity.DocumentChunkEntity">
+    <select id="selectByDocumentId" resultType="com.liubohua0525.rag.ingestion.model.entity.DocumentChunkEntity">
         select id,
                document_id as documentId,
                group_id as groupId,
@@ -57,7 +57,7 @@
         order by chunk_index asc, id asc
     </select>
 
-    <select id="selectReadyActiveChunksByDocumentId" resultType="com.argus.rag.ingestion.model.entity.DocumentChunkEntity">
+    <select id="selectReadyActiveChunksByDocumentId" resultType="com.liubohua0525.rag.ingestion.model.entity.DocumentChunkEntity">
         select chunks.id as id,
                chunks.document_id as documentId,
                chunks.group_id as groupId,

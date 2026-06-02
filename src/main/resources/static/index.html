@@ -3,122 +3,347 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Argus RAG Core — 知识库问答测试</title>
+<title>RAG-Web — 知识库智能问答系统</title>
 <style>
   :root {
-    --bg: #0f1117;
-    --card: #1a1d27;
-    --border: #2a2d38;
-    --text: #e1e4eb;
-    --muted: #8b8fa3;
-    --accent: #4ea1f0;
-    --green: #2ecc71;
-    --red: #e74c3c;
-    --orange: #f39c12;
-    --radius: 10px;
+    --bg: #f8f9fb;
+    --surface: #ffffff;
+    --border: #e8ecf1;
+    --text: #1a1d28;
+    --text-secondary: #6b7280;
+    --accent: #4f6ef6;
+    --accent-light: #eef1fe;
+    --accent-dark: #3b54d4;
+    --green: #10b981;
+    --green-bg: #ecfdf5;
+    --red: #ef4444;
+    --red-bg: #fef2f2;
+    --orange: #f59e0b;
+    --orange-bg: #fffbeb;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,.04);
+    --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+    --shadow-md: 0 4px 6px rgba(0,0,0,.05), 0 2px 4px rgba(0,0,0,.04);
+    --shadow-lg: 0 10px 25px rgba(0,0,0,.06), 0 4px 10px rgba(0,0,0,.03);
+    --radius-sm: 8px;
+    --radius: 12px;
+    --radius-lg: 16px;
   }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
-  .app { max-width: 1400px; margin: 0 auto; padding: 24px; }
-  header { text-align: center; padding: 32px 0; }
-  header h1 { font-size: 2rem; font-weight: 800; letter-spacing: -0.5px; }
-  header p { color: var(--muted); margin-top: 6px; font-size: 0.9rem; }
-  .tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--border); margin-bottom: 24px; }
-  .tab { padding: 12px 24px; border: none; background: transparent; color: var(--muted); font-size: 0.9rem; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: .2s; }
-  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
-  .tab:hover { color: var(--text); }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
-  .card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 12px; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ── Layout ── */
+  .app { max-width: 1200px; margin: 0 auto; padding: 32px 24px; }
+
+  /* ── Header ── */
+  header {
+    text-align: center;
+    padding: 40px 0 32px;
+    animation: fadeInDown .6s ease;
+  }
+  header .logo {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-size: 1.75rem; font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), #8b5cf6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  header p {
+    color: var(--text-secondary);
+    margin-top: 8px;
+    font-size: .9rem;
+  }
+  header .tech-tags {
+    display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 14px;
+  }
+  header .tech-tags span {
+    padding: 4px 12px; border-radius: 99px;
+    font-size: .72rem; font-weight: 600;
+    background: var(--surface); color: var(--text-secondary);
+    border: 1px solid var(--border);
+  }
+
+  /* ── Tabs ── */
+  .tabs {
+    display: flex; gap: 4px;
+    background: var(--surface); border-radius: var(--radius);
+    padding: 4px; margin-bottom: 28px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+  }
+  .tab {
+    flex: 1; padding: 10px 20px; border: none; background: transparent;
+    color: var(--text-secondary); font-size: .88rem; font-weight: 600;
+    cursor: pointer; border-radius: 10px; transition: all .25s ease;
+  }
+  .tab.active { background: var(--accent); color: #fff; box-shadow: var(--shadow-md); }
+  .tab:hover:not(.active) { background: var(--accent-light); color: var(--accent); }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 24px;
+    box-shadow: var(--shadow); transition: box-shadow .3s ease;
+    animation: fadeInUp .5s ease both;
+  }
+  .card:nth-child(2) { animation-delay: .1s; }
+  .card:hover { box-shadow: var(--shadow-lg); }
+  .card h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
-  input, textarea, select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.85rem; font-family: inherit; resize: vertical; }
-  input:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(78,161,240,0.1); }
-  button { padding: 10px 18px; border: none; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: .2s; }
-  .btn-primary { background: var(--accent); color: #fff; }
-  .btn-primary:hover { filter: brightness(1.1); }
-  .btn-secondary { background: var(--border); color: var(--text); }
-  .btn-danger { background: var(--red); color: #fff; }
-  .btn-sm { padding: 5px 10px; font-size: 0.75rem; }
-  .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 0.7rem; font-weight: 700; }
-  .badge-ready { background: rgba(46,204,113,0.15); color: var(--green); }
-  .badge-processing { background: rgba(243,156,18,0.15); color: var(--orange); }
-  .badge-failed { background: rgba(231,76,60,0.15); color: var(--red); }
-  .msg { padding: 12px 16px; border-radius: 8px; margin: 8px 0; font-size: 0.88rem; line-height: 1.5; }
-  .msg-user { background: var(--border); align-self: flex-end; }
-  .msg-assistant { background: rgba(78,161,240,0.1); }
-  .msg-system { background: rgba(231,76,60,0.1); color: var(--red); }
-  .chat-box { max-height: 500px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
-  .citation { font-size: 0.78rem; padding: 6px 10px; margin: 3px 0; background: rgba(255,255,255,0.03); border-radius: 4px; }
-  .citation .score { color: var(--accent); font-weight: 600; }
-  .flex { display: flex; gap: 8px; align-items: center; }
-  .flex-between { display: flex; justify-content: space-between; align-items: center; }
-  .file-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--bg); border-radius: 6px; margin: 6px 0; }
-  .loading { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.6s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .hidden { display: none; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+
+  /* ── Form elements ── */
+  input[type="file"] { width: 100%; padding: 10px; font-size: .85rem; color: var(--text-secondary); }
+  input[type="file"]::file-selector-button {
+    padding: 8px 16px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--bg); color: var(--text); font-weight: 600; cursor: pointer;
+    margin-right: 12px; transition: all .2s;
+  }
+  input[type="file"]::file-selector-button:hover { background: var(--accent-light); border-color: var(--accent); }
+  textarea {
+    width: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--bg); color: var(--text); font-size: .88rem; font-family: inherit;
+    resize: vertical; transition: all .2s;
+  }
+  textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
+
+  /* ── Buttons ── */
+  button { padding: 10px 18px; border: none; border-radius: var(--radius-sm); font-size: .85rem; font-weight: 600; cursor: pointer; transition: all .2s ease; }
+  button:active { transform: scale(.97); }
+  .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 2px 8px rgba(79,110,246,.25); }
+  .btn-primary:hover { background: var(--accent-dark); box-shadow: 0 4px 14px rgba(79,110,246,.35); transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+  .btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--accent-light); border-color: var(--accent); }
+  .btn-danger { background: var(--red-bg); color: var(--red); }
+  .btn-danger:hover { background: var(--red); color: #fff; }
+  .btn-sm { padding: 5px 12px; font-size: .75rem; border-radius: 6px; }
+  .btn-icon { width: 36px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; }
+
+  /* ── Badges ── */
+  .badge {
+    display: inline-block; padding: 2px 10px; border-radius: 99px;
+    font-size: .7rem; font-weight: 700; letter-spacing: .2px;
+  }
+  .badge-ready { background: var(--green-bg); color: var(--green); }
+  .badge-processing { background: var(--orange-bg); color: var(--orange); animation: pulse 2s infinite; }
+  .badge-failed { background: var(--red-bg); color: var(--red); }
+
+  /* ── File list ── */
+  .file-list { max-height: 360px; overflow-y: auto; }
+  .file-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 16px; background: var(--bg); border-radius: var(--radius-sm);
+    margin: 6px 0; transition: all .2s; border: 1px solid transparent;
+    animation: fadeIn .4s ease both;
+  }
+  .file-row:hover { background: var(--surface); border-color: var(--border); transform: translateX(4px); }
+  .file-row .name { font-weight: 600; font-size: .9rem; }
+  .file-row .meta { font-size: .75rem; color: var(--text-secondary); }
+
+  /* ── Chat / Answer ── */
+  .answer-area { min-height: 160px; max-height: 480px; overflow-y: auto; }
+  .answer-text { line-height: 1.8; font-size: .92rem; color: var(--text); white-space: pre-wrap; }
+  .answer-placeholder { color: var(--text-secondary); font-size: .9rem; text-align: center; padding: 40px 0; }
+  .citation {
+    font-size: .8rem; padding: 10px 14px; margin: 6px 0;
+    background: var(--bg); border-radius: var(--radius-sm);
+    border-left: 3px solid var(--accent);
+    transition: all .2s; animation: fadeIn .3s ease both;
+  }
+  .citation:hover { background: var(--accent-light); }
+  .citation .score { color: var(--accent); font-weight: 700; }
+
+  /* ── Status text ── */
+  .status { font-size: .82rem; display: flex; align-items: center; gap: 6px; }
+  .status.success { color: var(--green); }
+  .status.error { color: var(--red); }
+
+  /* ── Loading spinner ── */
+  .loading-dots { display: inline-flex; gap: 4px; align-items: center; }
+  .loading-dots span {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+    animation: bounce 1.4s infinite ease-in-out both;
+  }
+  .loading-dots span:nth-child(1) { animation-delay: -.32s; }
+  .loading-dots span:nth-child(2) { animation-delay: -.16s; }
+
+  /* ── Skeleton ── */
+  .skeleton {
+    background: linear-gradient(90deg, var(--bg) 25%, #e5e7eb 50%, var(--bg) 75%);
+    background-size: 200% 100%; animation: shimmer 1.5s infinite;
+    border-radius: 6px;
+  }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%);
+    padding: 12px 24px; border-radius: var(--radius-sm);
+    font-size: .88rem; font-weight: 600; z-index: 1000;
+    animation: toastIn .4s ease, toastOut .4s ease 2.6s forwards;
+    box-shadow: var(--shadow-lg);
+  }
+  .toast.success { background: var(--green); color: #fff; }
+  .toast.error { background: var(--red); color: #fff; }
+
+  /* ── Footer ── */
+  footer {
+    text-align: center; padding: 32px 0 16px;
+    color: var(--text-secondary); font-size: .8rem;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+
+  /* ── Upload zone ── */
+  .upload-zone {
+    border: 2px dashed var(--border); border-radius: var(--radius);
+    padding: 40px 24px; text-align: center; cursor: pointer;
+    transition: all .25s ease;
+  }
+  .upload-zone:hover {
+    border-color: var(--accent); background: var(--accent-light);
+  }
+  .upload-zone.dragover {
+    border-color: var(--accent); background: var(--accent-light);
+    transform: scale(1.01);
+  }
+  .upload-zone.uploading {
+    pointer-events: none; opacity: .6;
+  }
+  .upload-icon { font-size: 2rem; margin-bottom: 8px; transition: transform .3s ease; }
+  .upload-zone:hover .upload-icon { transform: translateY(-4px); }
+  .upload-text { font-size: .9rem; font-weight: 600; color: var(--text); }
+  .upload-hint { font-size: .75rem; color: var(--text-secondary); margin-top: 4px; }
+
+  /* ── Utility ── */
+  .hidden { display: none !important; }
   .mb8 { margin-bottom: 8px; }
   .mt8 { margin-top: 8px; }
-  small { color: var(--muted); font-size: 0.78rem; }
+  .flex { display: flex; gap: 8px; align-items: center; }
+  .flex-between { display: flex; justify-content: space-between; align-items: center; }
+  .gap12 { gap: 12px; }
+  .text-muted { color: var(--text-secondary); }
+
+  /* ── Animations ── */
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes fadeInUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeInDown { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes bounce {
+    0%, 80%, 100% { transform: scale(0); }
+    40% { transform: scale(1); }
+  }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .6; } }
+  @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+  @keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(16px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+  @keyframes toastOut { from { opacity: 1; } to { opacity: 0; transform: translateX(-50%) translateY(-8px); } }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #c4c8d0; }
 </style>
 </head>
 <body>
 <div class="app">
   <header>
-    <h1>🧠 Argus RAG Core</h1>
-    <p>零认证知识库问答系统 · 上传文档 → 智能问答 · 默认群组 ID: 1</p>
+    <div class="logo">⚡ RAG-Web</div>
+    <p>知识库智能问答系统 · 上传文档 → 自动解析 → 检索增强生成</p>
+    <div class="tech-tags">
+      <span>Spring Boot 3.5</span>
+      <span>PostgreSQL + pgvector</span>
+      <span>Elasticsearch</span>
+      <span>Spring AI</span>
+      <span>SSE 流式</span>
+    </div>
   </header>
 
   <div class="tabs">
     <button class="tab active" data-tab="documents">📄 文档管理</button>
-    <button class="tab" data-tab="qa">🔍 知识问答</button>
+    <button class="tab" data-tab="qa">💬 知识问答</button>
   </div>
 
-  <!-- Documents Tab -->
+  <!-- Tab: Documents -->
   <div id="tab-documents">
     <div class="grid">
       <div class="card">
         <h3>📤 上传文档</h3>
-        <input type="file" id="fileInput" class="mb8" accept=".txt,.md,.pdf,.docx">
-        <div class="flex mb8">
-          <button class="btn-primary" onclick="uploadDocument()">直接上传</button>
-          <span id="uploadStatus" style="font-size:0.82rem;color:var(--muted)"></span>
+        <input type="file" id="fileInput" class="hidden" accept=".txt,.md,.pdf,.docx" onchange="uploadDocument()">
+        <div class="upload-zone" onclick="document.getElementById('fileInput').click()" id="uploadZone">
+          <div class="upload-icon">⬆</div>
+          <div class="upload-text">点击选择文件，即自动上传</div>
+          <div class="upload-hint" style="font-size:.75rem;color:var(--text-secondary);margin-top:4px">TXT / MD / PDF / DOCX · 最大 10MB</div>
         </div>
-        <small>支持 txt / md / pdf / docx，最大 10MB。上传后自动 ETL 处理（解析→分块→向量化→索引）。</small>
+        <div id="uploadStatus" class="status mt8"></div>
+        <p class="text-muted" style="font-size:.78rem;margin-top:8px">上传后自动完成解析→分块→向量化→索引，无需手动操作。</p>
       </div>
       <div class="card">
-        <h3>📋 文档列表</h3>
-        <div id="docList">点击"刷新"加载文档...</div>
-        <button class="btn-secondary mt8" onclick="loadDocuments()">🔄 刷新列表</button>
+        <h3>📋 文档列表 <span style="font-weight:400;font-size:.8rem;color:var(--text-secondary)" id="docCount"></span></h3>
+        <div class="file-list" id="docList">
+          <div class="skeleton" style="height:48px;margin:6px 0"></div>
+          <div class="skeleton" style="height:48px;margin:6px 0"></div>
+          <div class="skeleton" style="height:48px;margin:6px 0"></div>
+        </div>
+        <button class="btn-secondary mt8" onclick="loadDocuments()">🔄 刷新</button>
       </div>
     </div>
   </div>
 
-  <!-- QA Tab -->
+  <!-- Tab: QA -->
   <div id="tab-qa" class="hidden">
     <div class="grid">
       <div class="card">
         <h3>💬 提问</h3>
-        <textarea id="qaQuestion" rows="3" placeholder="输入你的问题，系统会在知识库中检索相关文档后生成回答..."></textarea>
+        <textarea id="qaQuestion" rows="4" placeholder="输入你的问题，系统会在知识库中检索相关文档片段后，由大模型生成回答…"></textarea>
         <div class="flex-between mt8">
-          <button class="btn-primary" id="btnAsk" onclick="askQuestion()">🚀 发送</button>
-          <button class="btn-secondary btn-sm" onclick="stopAsk()">⏹ 停止</button>
+          <div class="flex gap12">
+            <button class="btn-primary" id="btnAsk" onclick="askQuestion()">🚀 发送</button>
+            <button class="btn-secondary btn-sm" id="btnStop" onclick="stopAsk()" disabled>⏹ 停止</button>
+          </div>
+          <span id="qaStatus" class="status"></span>
         </div>
       </div>
       <div class="card">
         <h3>📝 回答</h3>
-        <div id="qaAnswer" style="min-height:100px;color:var(--muted)">等待提问...</div>
+        <div class="answer-area" id="qaAnswer">
+          <div class="answer-placeholder">👆 输入问题后点击发送，答案会逐字流式输出</div>
+        </div>
         <div id="qaCitations"></div>
-        <small id="qaMeta" class="hidden"></small>
+        <div id="qaMeta" class="text-muted mt8 hidden" style="font-size:.78rem"></div>
       </div>
     </div>
   </div>
 
+  <footer>
+    <p>Built with Spring Boot · PostgreSQL pgvector · Elasticsearch · DashScope &nbsp;|&nbsp; <a href="/doc.html" target="_blank">API 文档</a></p>
+  </footer>
 </div>
+
+<div id="toastContainer"></div>
 
 <script>
 const API = '';
 const DEFAULT_GROUP = 6;
 let qaAbort = null;
+
+// ── Toast ──
+function toast(msg, type) {
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
 
 // ── Tab switching ──
 document.querySelectorAll('.tab').forEach(t => {
@@ -126,134 +351,220 @@ document.querySelectorAll('.tab').forEach(t => {
     document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
     t.classList.add('active');
     document.querySelectorAll('[id^="tab-"]').forEach(x => x.classList.add('hidden'));
-    document.getElementById('tab-'+t.dataset.tab).classList.remove('hidden');
+    document.getElementById('tab-' + t.dataset.tab).classList.remove('hidden');
     if (t.dataset.tab === 'documents') loadDocuments();
   });
 });
 
+// ── Upload zone drag & drop ──
+const uploadZone = document.getElementById('uploadZone');
+['dragenter', 'dragover'].forEach(ev => uploadZone.addEventListener(ev, e => {
+e.preventDefault(); uploadZone.classList.add('dragover');
+}));
+['dragleave', 'drop'].forEach(ev => uploadZone.addEventListener(ev, e => {
+e.preventDefault(); uploadZone.classList.remove('dragover');
+}));
+uploadZone.addEventListener('drop', e => {
+const files = e.dataTransfer.files;
+if (files.length) { document.getElementById('fileInput').files = files; uploadDocument(); }
+});
+
 // ── Documents ──
 async function uploadDocument() {
-  const file = document.getElementById('fileInput').files[0];
-  if (!file) return alert('请选择文件');
-  const status = document.getElementById('uploadStatus');
-  status.textContent = '上传中...';
-  const fd = new FormData();
-  fd.append('file', file);
-  fd.append('groupId', DEFAULT_GROUP);
-  try {
-    const r = await fetch(API+'/api/documents/upload', { method:'POST', body:fd });
-    const j = await r.json();
-    if (j.success) { status.textContent = '✅ 上传成功！ID='+j.data+'，正在 ETL 处理...'; loadDocuments(); }
-    else status.textContent = '❌ '+j.message;
-  } catch(e) { status.textContent = '❌ '+e.message; }
+const input = document.getElementById('fileInput');
+const file = input.files[0];
+if (!file) return;
+
+const zone = document.getElementById('uploadZone');
+const status = document.getElementById('uploadStatus');
+zone.classList.add('uploading');
+status.innerHTML = '<span class="loading-dots"><span></span><span></span><span></span></span> 上传中...';
+status.className = 'status';
+
+const fd = new FormData();
+fd.append('file', file);
+fd.append('groupId', DEFAULT_GROUP);
+try {
+const r = await fetch(API + '/api/documents/upload', { method: 'POST', body: fd });
+const j = await r.json();
+if (j.success) {
+status.innerHTML = '✅ 上传成功！ETL 处理中...';
+status.className = 'status success';
+input.value = '';
+setTimeout(loadDocuments, 1500);
+toast('文档上传成功，正在后台处理', 'success');
+} else {
+status.innerHTML = '❌ ' + j.message;
+status.className = 'status error';
+}
+} catch (e) {
+status.innerHTML = '❌ ' + e.message;
+status.className = 'status error';
+} finally {
+zone.classList.remove('uploading');
+}
 }
 
 async function loadDocuments() {
   const el = document.getElementById('docList');
   try {
-    const r = await fetch(API+'/api/documents?groupId='+DEFAULT_GROUP);
+    const r = await fetch(API + '/api/documents?groupId=' + DEFAULT_GROUP);
     const j = await r.json();
     const docs = j.data?.items || j.data || [];
-    if (!docs.length) { el.innerHTML = '<p style="color:var(--muted)">暂无文档</p>'; return; }
-    el.innerHTML = docs.map(d => `
-      <div class="file-row">
+    document.getElementById('docCount').textContent = docs.length ? '(' + docs.length + ' 份文档)' : '';
+    if (!docs.length) {
+      el.innerHTML = '<div style="text-align:center;padding:32px;color:var(--text-secondary)">暂无文档，上传你的第一份文档吧 🚀</div>';
+      return;
+    }
+    el.innerHTML = docs.map((d, i) => `
+      <div class="file-row" style="animation-delay:${i * .05}s">
         <div>
-          <strong>${d.fileName||'未知'}</strong>
-          <span class="badge badge-${(d.status||'').toLowerCase()} ml8">${d.status}</span>
-          <br><small>${fmtSize(d.fileSize)} · ${d.uploadedAt?.split('T')[0]||''}</small>
+          <div class="name">${escHtml(d.fileName || '未知')}</div>
+          <div class="meta">${fmtSize(d.fileSize)} · ${(d.uploadedAt || '').split('T')[0]} · <span class="badge badge-${(d.status || '').toLowerCase()}">${d.status}</span></div>
         </div>
         <div class="flex">
-          ${d.status==='READY' ? `<button class="btn-secondary btn-sm" onclick="previewDoc(${d.documentId})">预览</button>` : ''}
-          ${d.status==='FAILED' ? `<button class="btn-secondary btn-sm" onclick="retryDoc(${d.documentId})">重试</button>` : ''}
-          <button class="btn-danger btn-sm" onclick="deleteDoc(${d.documentId})">删除</button>
+          ${d.status === 'READY' ? `<button class="btn-secondary btn-sm" onclick="previewDoc(${d.documentId})">👁 预览</button>` : ''}
+          ${d.status === 'FAILED' ? `<button class="btn-secondary btn-sm" onclick="retryDoc(${d.documentId})">🔄 重试</button>` : ''}
+          <button class="btn-danger btn-sm" onclick="deleteDoc(${d.documentId})">🗑 删除</button>
         </div>
       </div>`).join('');
-  } catch(e) { el.innerHTML = '<p style="color:var(--red)">加载失败: '+e.message+'</p>'; }
+  } catch (e) {
+    el.innerHTML = '<div style="color:var(--red);text-align:center;padding:20px">加载失败: ' + escHtml(e.message) + '</div>';
+  }
 }
 
 async function previewDoc(id) {
   const r = await fetch(`${API}/api/documents/${id}/preview?groupId=${DEFAULT_GROUP}`);
   const j = await r.json();
   const text = j.data?.previewText || j.previewText || '';
-  alert('文档预览 (前500字):\n\n'+text.substring(0,500));
+  const w = window.open('', '_blank', 'width=700,height=500');
+  w.document.write('<html><head><meta charset=utf-8><title>文档预览</title><style>body{font-family:sans-serif;padding:24px;line-height:1.8;white-space:pre-wrap;max-width:720px;margin:0 auto;color:#1a1d28}</style></head><body>' + escHtml(text) + '</body></html>');
 }
 
 async function deleteDoc(id) {
-  if (!confirm('确认删除文档 #'+id+'?')) return;
-  await fetch(`${API}/api/documents/${id}?groupId=${DEFAULT_GROUP}`, { method:'DELETE' });
+  if (!confirm('确认删除文档 #' + id + '？此操作不可恢复。')) return;
+  await fetch(`${API}/api/documents/${id}?groupId=${DEFAULT_GROUP}`, { method: 'DELETE' });
+  toast('文档已删除', 'success');
   loadDocuments();
 }
 
 async function retryDoc(id) {
-  await fetch(`${API}/api/documents/${id}/retry-ingestion?groupId=${DEFAULT_GROUP}`, { method:'POST' });
+  await fetch(`${API}/api/documents/${id}/retry-ingestion?groupId=${DEFAULT_GROUP}`, { method: 'POST' });
+  toast('已重新触发 ETL 处理', 'success');
   loadDocuments();
 }
 
-function fmtSize(b) { return b ? (b>1e6?(b/1e6).toFixed(1)+'MB':(b/1024).toFixed(0)+'KB') : '0B'; }
+function fmtSize(b) { return b ? (b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : (b / 1024).toFixed(0) + ' KB') : '0 B'; }
+function escHtml(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
 
 // ── QA ──
 async function askQuestion() {
   const q = document.getElementById('qaQuestion').value.trim();
-  if (!q) return;
+  if (!q) return toast('请输入问题', 'error');
+
   const ans = document.getElementById('qaAnswer');
   const cit = document.getElementById('qaCitations');
   const meta = document.getElementById('qaMeta');
-  ans.innerHTML = '<span class="loading"></span> 检索中...';
+  const status = document.getElementById('qaStatus');
+  const btnAsk = document.getElementById('btnAsk');
+  const btnStop = document.getElementById('btnStop');
+
+  ans.innerHTML = '<div class="loading-dots"><span></span><span></span><span></span></div> <span class="text-muted">检索知识库中...</span>';
   cit.innerHTML = '';
   meta.classList.add('hidden');
-  document.getElementById('btnAsk').disabled = true;
+  btnAsk.disabled = true;
+  btnStop.disabled = false;
+  status.innerHTML = '';
+  status.className = 'status';
+
+  let full = '';
+  let citations = [];
+  const startTime = Date.now();
 
   try {
-    const r = await fetch(API+'/api/qa/stream-ask', {
-      method:'POST', headers:{'Content-Type':'application/json'},
+    qaAbort = new AbortController();
+    const r = await fetch(API + '/api/qa/stream-ask', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ groupId: DEFAULT_GROUP, question: q }),
-      signal: (qaAbort = new AbortController()).signal
+      signal: qaAbort.signal
     });
+
     const reader = r.body.getReader();
     const dec = new TextDecoder();
-    let buf = '', full = '';
+    let buf = '';
+
     while (true) {
-      const {done, value} = await reader.read();
+      const { done, value } = await reader.read();
       if (done) break;
-      buf += dec.decode(value, {stream:true});
+      buf += dec.decode(value, { stream: true });
       let idx = buf.indexOf('\n\n');
       while (idx >= 0) {
-        const raw = buf.slice(0, idx); buf = buf.slice(idx+2);
-        processSse(raw);
+        const raw = buf.slice(0, idx); buf = buf.slice(idx + 2);
+        const { ev, data } = parseSse(raw);
+        if (ev === 'token') {
+          full += data;
+          ans.innerHTML = '<div class="answer-text">' + escHtml(full) + '<span class="loading-dots" style="vertical-align:middle"><span></span></span></div>';
+        }
+        if (ev === 'citations') {
+          try { citations = JSON.parse(data); } catch (e) { }
+        }
+        if (ev === 'error') {
+          ans.innerHTML = '<div style="color:var(--red);padding:20px">❌ ' + escHtml(data) + '</div>';
+        }
         idx = buf.indexOf('\n\n');
       }
     }
-    function processSse(raw) {
-      const lines = raw.split(/\r?\n/);
-      let ev='', data='';
-      for (const l of lines) {
-        if (l.startsWith('event:')) ev=l.slice(6).trim();
-        if (l.startsWith('data:')) data=l.slice(5).trim();
-      }
-      if (ev==='token') { full+=data; ans.textContent=full; }
-      if (ev==='citations') {
-        try {
-          const cs = JSON.parse(data);
-          if (cs.length) {
-            cit.innerHTML = cs.map(c=>`<div class="citation">📎 <strong>${c.fileName||'未知'}</strong> · 相关度: <span class="score">${(c.score*100).toFixed(0)}%</span><br><small>${(c.snippet||'').substring(0,150)}</small></div>`).join('');
-          }
-        } catch(e) {}
-      }
-      if (ev==='error') { ans.innerHTML='<span class="msg-system">❌ '+data+'</span>'; }
+
+    // Done — remove cursor
+    ans.querySelector('.answer-text')?.classList.remove('loading-dots');
+    ans.innerHTML = '<div class="answer-text">' + escHtml(full || '(未生成回答)') + '</div>';
+
+    if (citations.length) {
+      cit.innerHTML = citations.map(c => `
+        <div class="citation">
+          📎 <strong>${escHtml(c.fileName || '未知')}</strong>
+          · 相关度 <span class="score">${(c.score * 100).toFixed(0)}%</span>
+          ${c.snippet ? '<br><span class="text-muted">' + escHtml(c.snippet.substring(0, 150)) + '</span>' : ''}
+        </div>`).join('');
     }
-    meta.textContent = `已回答 · 来源 ${cit.children.length} 条`;
+
+    const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+    meta.innerHTML = `✅ 引用 ${citations.length} 条来源 · 耗时 ${elapsed}s`;
     meta.classList.remove('hidden');
-  } catch(e) {
-    if (e.name!=='AbortError') ans.innerHTML = '<span class="msg-system">❌ '+e.message+'</span>';
+    status.innerHTML = '✅ 完成';
+    status.className = 'status success';
+
+  } catch (e) {
+    if (e.name === 'AbortError') {
+      ans.innerHTML = '<div class="answer-text">' + escHtml(full || '') + '</div>';
+      status.innerHTML = '⏹ 已停止';
+      status.className = 'status';
+    } else {
+      ans.innerHTML = '<div style="color:var(--red);padding:20px">❌ 请求失败: ' + escHtml(e.message) + '</div>';
+      status.innerHTML = '❌ 失败';
+      status.className = 'status error';
+    }
   } finally {
-    document.getElementById('btnAsk').disabled = false;
+    btnAsk.disabled = false;
+    btnStop.disabled = true;
     qaAbort = null;
   }
 }
 
-function stopAsk() { if (qaAbort) { qaAbort.abort(); qaAbort=null; } }
+function parseSse(raw) {
+  const lines = raw.split(/\r?\n/);
+  let ev = '', data = '';
+  for (const l of lines) {
+    if (l.startsWith('event:')) ev = l.slice(6).trim();
+    if (l.startsWith('data:')) data = l.slice(5).trim();
+  }
+  return { ev, data };
+}
 
-// Init
+function stopAsk() { if (qaAbort) { qaAbort.abort(); qaAbort = null; } }
+
+// ── Init ──
 loadDocuments();
 </script>
 </body>
